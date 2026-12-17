@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Game Kota Dhiks 3D — Jalan-jalan</title>
+<style>
+	:root { --amber: #ffb454; --panel: rgba(11, 16, 26, .86); --line: rgba(255, 180, 84, .28); --txt: #e8edf5; --mut: #93a1b5; }
+	* { margin: 0; padding: 0; box-sizing: border-box; }
+	html, body { height: 100%; overflow: hidden; background: #0d1420; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--txt); }
+	#scene { position: fixed; inset: 0; }
+	#scene canvas { display: block; }
+	.card { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 34px rgba(0,0,0,.45); }
+	#head { top: 14px; left: 14px; padding: 13px 16px; max-width: min(430px, calc(100vw - 28px)); }
+	#head h1 { font-size: 19px; letter-spacing: .4px; }
+	#head h1 .a { color: var(--amber); }
+	#head p { font-size: 12px; color: var(--mut); margin-top: 3px; line-height: 1.45; }
+	#head .stats { display: flex; gap: 14px; margin-top: 9px; }
+	#head .stats div { font-size: 11px; color: var(--mut); }
+	#head .stats b { display: block; font-size: 15px; color: var(--txt); }
+	#members { top: 14px; right: 14px; padding: 11px; width: 218px; max-height: calc(100vh - 120px); overflow-y: auto; }
+	#members h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--amber); margin: 2px 4px 8px; }
+	.mbtn { display: block; width: 100%; text-align: left; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07); color: var(--txt); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-size: 12.5px; }
+	.mbtn:hover { border-color: var(--line); background: rgba(255,180,84,.09); }
+	.mbtn small { display: block; color: var(--mut); font-size: 11px; margin-top: 2px; line-height: 1.4; }
+	#info { left: 14px; bottom: 14px; padding: 13px 16px; width: min(330px, calc(100vw - 28px)); display: none; }
+	#info h3 { font-size: 15px; }
+	#info h3 .a { color: var(--amber); }
+	#info table { width: 100%; font-size: 12.5px; margin-top: 7px; border-collapse: collapse; }
+	#info td { padding: 3px 0; color: var(--mut); }
+	#info td:last-child { text-align: right; color: var(--txt); font-weight: 600; }
+	#info .x { position: absolute; top: 8px; right: 11px; background: none; border: none; color: var(--mut); font-size: 16px; cursor: pointer; }
+	#hint { bottom: 14px; right: 14px; padding: 8px 13px; font-size: 11.5px; color: var(--mut); border-radius: 999px; }
+	#err { position: fixed; inset: auto 14px 70px 14px; padding: 14px 16px; display: none; font-size: 13px; line-height: 1.5; }
+	@media (max-width: 720px) { #members { display: none; } #hint { display: none; } }
+	#headToggle { position: absolute; top: 8px; right: 10px; background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--txt); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 11.5px; font-family: inherit; }
+	#head.lipat p, #head.lipat .stats, #head.lipat #pasarBox { display: none; }
+	#head.lipat { padding: 9px 92px 9px 14px; }
+	#chipOnline { top: 14px; right: 14px; padding: 7px 13px; z-index: 7; font-size: 12.5px; display: none; }
+	#chipOnline b { color: #7ee2a8; }
+	@media (max-width: 720px) {
+		#aksiBar { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: calc(100vw - 16px); bottom: 104px; scrollbar-width: none; }
+		#aksiBar::-webkit-scrollbar { display: none; }
+		#aksiBar .gbtn { padding: 8px 11px; font-size: 12px; }
+		#hudPemain { top: 58px; max-width: calc(100vw - 20px); white-space: normal; font-size: 12px; }
+		#hudPemain .track { width: 34px; }
+		#toast { top: 128px; }
+		#chipOnline { top: auto; bottom: 168px; right: 14px; }
+	}
+	#roombar { left: 50%; transform: translateX(-50%); bottom: 14px; padding: 9px; display: none; gap: 6px; max-width: calc(100vw - 28px); flex-wrap: wrap; justify-content: center; z-index: 5; }
+	.rbtn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: var(--txt); border-radius: 999px; padding: 7px 13px; cursor: pointer; font-size: 12.5px; font-family: inherit; }
+	.rbtn:hover, .rbtn.aktif { border-color: var(--amber); background: rgba(255,180,84,.16); }
+	.rbtn.keluar { border-color: rgba(255,120,120,.55); }
+	#pasarBox { margin-top: 9px; border-top: 1px dashed rgba(255,255,255,.12); padding-top: 8px; }
+	#pasarHead { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--amber); margin-bottom: 5px; }
+	#pasarIsi { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; max-height: 148px; overflow-y: auto; }
+	.prow { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 11.5px; color: var(--mut); border-bottom: 1px dashed rgba(255,255,255,.06); }
+	.prow b { color: var(--txt); font-variant-numeric: tabular-nums; font-weight: 600; }
+	#btnMasuk { margin-top: 10px; width: 100%; background: rgba(255,180,84,.16); border: 1px solid var(--amber); color: var(--txt); border-radius: 10px; padding: 8px; cursor: pointer; font-size: 13px; display: none; font-family: inherit; }
+	#chipMasak { left: 50%; transform: translateX(-50%); top: 14px; padding: 9px 14px; font-size: 12.5px; display: none; z-index: 5; }
+	/* [TAHAP3] chat antar pemain — flat, panel yang udah ada */
+	#chatBox { left: 14px; bottom: 176px; width: min(360px, calc(100vw - 28px)); padding: 11px 13px; z-index: 7; }
+	#chatIsi { max-height: 180px; overflow-y: auto; margin-top: 6px; }
+	#chatBaris { display: flex; gap: 8px; margin-top: 9px; }
+	#chatInput { flex: 1; min-width: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: var(--txt); border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 13px; }
+	#aksiPanel { left: 50%; transform: translateX(-50%); bottom: 76px; width: min(430px, calc(100vw - 28px)); padding: 13px 14px; display: none; z-index: 6; max-height: 48vh; overflow-y: auto; }
+	.abtn { display: block; width: 100%; text-align: left; margin-top: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: var(--txt); border-radius: 10px; padding: 9px 11px; cursor: pointer; font-family: inherit; font-size: 13px; line-height: 1.45; }
+	.abtn:hover { border-color: var(--amber); background: rgba(255,180,84,.14); }
+	/* ---- mode game (jalan-jalan) ---- */
+	#gamebar { top: 14px; left: 50%; transform: translateX(-50%); padding: 7px; display: flex; gap: 6px; z-index: 7; align-items: center; }
+	#gamebar .judul { font-size: 12px; font-weight: 700; letter-spacing: .6px; padding: 0 4px 0 8px; white-space: nowrap; }
+	#gamebar .judul .a { color: var(--amber); }
+	.gbtn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: var(--txt); border-radius: 999px; padding: 7px 13px; cursor: pointer; font-size: 12.5px; font-family: inherit; white-space: nowrap; }
+	.gbtn:hover { border-color: var(--amber); }
+	.gbtn.aktif { border-color: var(--amber); background: var(--amber); color: #1a1206; font-weight: 700; }
+	#prompt { left: 50%; transform: translateX(-50%); bottom: 64px; padding: 10px 18px; display: none; z-index: 7; cursor: pointer; font-size: 13.5px; font-family: inherit; color: var(--txt); }
+	#prompt b { color: var(--amber); }
+	#joy { position: fixed; left: 22px; bottom: 86px; width: 118px; height: 118px; border-radius: 50%; background: rgba(11,16,26,.45); border: 1px solid var(--line); display: none; z-index: 7; touch-action: none; }
+	#joyKnob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255,180,84,.85); border: 1px solid #1a1206; }
+	#scene canvas { touch-action: none; }
+	@media (max-width: 720px) { #gamebar .judul { display: none; } #head { max-width: calc(100vw - 28px); } }
+	/* ---- HUD pemain + aksi game (2026-12-11) ---- */
+	#hudPemain { top: 64px; left: 50%; transform: translateX(-50%); padding: 7px 16px; z-index: 7; font-size: 13px; display: none; white-space: nowrap; text-align: center; }
+	#hudPemain .bars { display: flex; gap: 10px; justify-content: center; margin-top: 5px; flex-wrap: wrap; }
+	#hudPemain .bar { font-size: 11px; color: var(--mut); }
+	#hudPemain .track { display: inline-block; width: 52px; height: 7px; background: rgba(255,255,255,.14); border-radius: 4px; vertical-align: middle; overflow: hidden; }
+	#hudPemain .fill { display: block; height: 100%; background: #7ee2a8; }
+	#hudPemain .fill.rendah { background: #e05555; }
+	#hudPemain b { color: var(--amber); }
+	#aksiBar { left: 50%; transform: translateX(-50%); bottom: 112px; padding: 8px; display: none; gap: 8px; z-index: 7; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
+	#toast { left: 50%; transform: translateX(-50%); top: 112px; padding: 11px 18px; z-index: 8; font-size: 13.5px; display: none; max-width: min(460px, calc(100vw - 28px)); text-align: center; line-height: 1.5; white-space: pre-line; }
+	/* ---- gerbang login member ---- */
+	#gate { position: fixed; inset: 0; z-index: 50; background: #79a6ff; display: flex; align-items: center; justify-content: center; padding: 18px; }
+	#gate .kotak { background: #2b2118; border: 4px solid #171008; box-shadow: 0 8px 0 rgba(0,0,0,.35); padding: 26px 24px; max-width: 420px; width: 100%; text-align: center; }
+	#gate h2 { font-size: 20px; letter-spacing: .5px; color: #ffd9a0; }
+	#gate p { font-size: 13.5px; color: #e8dcc8; line-height: 1.6; margin-top: 10px; }
+	#gate b { color: #7ee2a8; }
+	#gate .blok { display: flex; gap: 4px; justify-content: center; margin-bottom: 14px; }
+	#gate .blok i { width: 22px; height: 22px; display: block; border: 2px solid rgba(0,0,0,.4); }
+	#gateRetry { margin-top: 16px; background: #5da33c; border: 3px solid #171008; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; padding: 10px 22px; cursor: pointer; display: none; }
+	.btnZoom { position: fixed; right: 26px; width: 52px; height: 52px; border-radius: 14px; background: rgba(11,16,26,.55); border: 2px solid var(--line); color: var(--txt); font-size: 24px; display: none; z-index: 7; touch-action: none; font-family: inherit; }
+	#btnZoomIn { bottom: 238px; }
+	#btnZoomOut { bottom: 178px; }
+	#btnLompat { position: fixed; right: 26px; bottom: 96px; width: 74px; height: 74px; border-radius: 14px; background: rgba(11,16,26,.55); border: 2px solid var(--line); color: var(--txt); font-size: 26px; display: none; z-index: 7; touch-action: none; font-family: inherit; }
+	/* ---- [PORTRAIT 2026-12-14] HP tegak: panel = bottom sheet maks ~52% layar,
+	   bisa dilipat/digeser dari gagang atasnya; HUD ringkas; aksiBar nempel bawah
+	   (jempol); joystick/lompat/zoom naik ke atas sheet pas panel kebuka, ga ketutup.
+	   Landscape TIDAK disentuh aturan ini. ---- */
+	:root { --sheetH: 0px; }
+	@media (orientation: portrait) and (max-width: 820px) {
+		#gamebar { top: 8px; left: 8px; right: 8px; transform: none; padding: 5px; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+		#gamebar::-webkit-scrollbar { display: none; }
+		#gamebar .judul { display: none; }
+		#gamebar .gbtn { padding: 6px 10px; font-size: 12px; }
+		#hudPemain { top: 52px; left: 8px; right: 8px; transform: none; padding: 6px 10px; font-size: 11.5px; white-space: normal; max-width: none; }
+		#hudPemain .bars { gap: 6px; margin-top: 4px; }
+		#hudPemain .bar { font-size: 10.5px; }
+		#hudPemain .track { width: 26px; }
+		#head { top: 52px; left: 8px; right: 8px; max-width: none; padding: 10px 12px; max-height: 42dvh; overflow-y: auto; }
+		#head h1 { font-size: 16px; }
+		#chipOnline { top: 118px; bottom: auto; right: 8px; padding: 5px 10px; font-size: 11.5px; }
+		#toast { top: 132px; max-width: calc(100vw - 24px); font-size: 12.5px; padding: 9px 13px; }
+		#chipMasak { top: 132px; max-width: calc(100vw - 24px); text-align: center; }
+		#aksiBar { left: 8px; right: 8px; transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); padding: 6px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: none; scrollbar-width: none; z-index: 13; }
+		#aksiBar::-webkit-scrollbar { display: none; }
+		#aksiBar .gbtn { padding: 8px 11px; font-size: 12px; }
+		#aksiBar .gbtn small { display: none; }
+		#joy { left: 14px; bottom: 66px; width: 104px; height: 104px; transition: bottom .18s ease; }
+		#btnLompat { right: 14px; bottom: 66px; width: 64px; height: 64px; transition: bottom .18s ease; }
+		.btnZoom { right: 18px; width: 44px; height: 44px; font-size: 20px; transition: bottom .18s ease; }
+		#btnZoomOut { bottom: 140px; }
+		#btnZoomIn { bottom: 192px; }
+		body.sheet-open #joy, body.sheet-open #btnLompat { bottom: calc(66px + var(--sheetH)); }
+		body.sheet-open #btnZoomOut { bottom: calc(140px + var(--sheetH)); }
+		body.sheet-open #btnZoomIn { bottom: calc(192px + var(--sheetH)); }
+		#prompt { bottom: 184px; max-width: calc(100vw - 24px); padding: 9px 14px; font-size: 13px; text-align: center; }
+		body.sheet-open #prompt { bottom: calc(184px + var(--sheetH)); }
+		#roombar { left: 8px; right: 8px; transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 58px); flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: none; scrollbar-width: none; }
+		#roombar::-webkit-scrollbar { display: none; }
+		/* bottom sheet: aksiPanel (kerja/event/CEO/bank/dll), chat, info bangunan */
+		#aksiPanel, #chatBox, #info {
+			left: 0; right: 0; width: 100%; transform: none;
+			bottom: calc(env(safe-area-inset-bottom, 0px) + 54px);
+			max-height: 52dvh; overflow-y: auto; z-index: 12;
+			border-radius: 18px 18px 0 0; border-bottom: none;
+			padding: 22px 14px 14px;
+		}
+		#aksiPanel::before, #chatBox::before, #info::before {
+			content: ""; position: sticky; top: -14px; display: block;
+			width: 46px; height: 5px; border-radius: 3px; margin: -8px auto 8px;
+			background: rgba(255,255,255,.35);
+		}
+		#aksiPanel.sheet-lipat, #chatBox.sheet-lipat, #info.sheet-lipat { max-height: 58px; overflow: hidden; }
+		#chatIsi { max-height: 26dvh; }
+		#err { left: 8px; right: 8px; bottom: 66px; }
+	}
+	/* ---- [LANDSCAPE HP 2026-12-14] HP miring (layar pendek): aksiBar SATU baris
+	   scroll samping nempel bawah kayak portrait, bukan kotak gede di tengah.
+	   HUD + gamebar ringkas di pojok, joystick/lompat/zoom kecil. ---- */
+	@media (orientation: landscape) and (max-height: 520px) {
+		#gamebar { top: 6px; left: 6px; transform: none; padding: 4px; gap: 4px; max-width: calc(100vw - 150px); overflow-x: auto; scrollbar-width: none; }
+		#gamebar::-webkit-scrollbar { display: none; }
+		#gamebar .judul { display: none; }
+		#gamebar .gbtn { padding: 5px 9px; font-size: 11.5px; }
+		#hudPemain { top: 44px; left: 6px; transform: none; padding: 5px 9px; font-size: 11px; max-width: min(560px, calc(100vw - 170px)); white-space: normal; text-align: left; }
+		#hudPemain .bars { gap: 6px; margin-top: 3px; justify-content: flex-start; }
+		#hudPemain .bar { font-size: 10px; }
+		#hudPemain .track { width: 26px; }
+		#chipOnline { top: 6px; right: 6px; bottom: auto; padding: 5px 9px; font-size: 11.5px; }
+		#members, #hint { display: none; }
+		#head { top: 44px; left: 6px; max-width: min(380px, calc(100vw - 24px)); padding: 9px 12px; max-height: calc(100dvh - 108px); overflow-y: auto; }
+		#head h1 { font-size: 15px; }
+		#aksiBar { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); padding: 5px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: min(640px, calc(100vw - 216px)); scrollbar-width: none; z-index: 13; }
+		#aksiBar::-webkit-scrollbar { display: none; }
+		#aksiBar .gbtn { padding: 6px 9px; font-size: 11.5px; }
+		#aksiBar .gbtn small { display: none; }
+		#joy { left: 14px; bottom: 54px; width: 92px; height: 92px; }
+		#joyKnob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+		#btnLompat { right: 14px; bottom: 54px; width: 58px; height: 58px; font-size: 22px; }
+		.btnZoom { right: 18px; width: 40px; height: 40px; font-size: 19px; }
+		#btnZoomOut { bottom: 120px; }
+		#btnZoomIn { bottom: 166px; }
+		#prompt { bottom: 106px; max-width: calc(100vw - 240px); padding: 8px 13px; font-size: 12.5px; text-align: center; }
+		#toast { top: 88px; max-width: calc(100vw - 240px); font-size: 12.5px; padding: 8px 13px; }
+		#chipMasak { top: 44px; max-width: calc(100vw - 240px); text-align: center; }
+		#aksiPanel, #chatBox { bottom: 54px; max-height: calc(100dvh - 104px); width: min(430px, calc(100vw - 28px)); }
+		#info { bottom: 54px; max-height: calc(100dvh - 104px); overflow-y: auto; }
+		#chatIsi { max-height: 30dvh; }
+		#roombar { bottom: calc(env(safe-area-inset-bottom, 0px) + 54px); flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+		#roombar::-webkit-scrollbar { display: none; }
+		#err { bottom: 58px; }
+	}
+</style>
+  <script type="module" crossorigin src="./assets/index-D_wp05eR.js"></script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="card" id="head">
+	<button id="headToggle" title="Lipat/buka panel">lipat ▴</button>
+	<h1>🏙️ KOTA <span class="a">DHIKS</span> 3D</h1>
+	<p>Peta 3D Kota Dhiks — tiap bangunan = properti & toko asli yang kepegang member di bot, berdiri di atas kavling tanah kota. Petak gelap bertuliskan kavling kosong = tanah yang belum ada pemiliknya. Geser buat muter, scroll buat zoom, klik bangunan buat detail, klik 2x bangunan buat masuk ke dalamnya.</p>
+	<div class="stats">
+		<div><b id="stOwner">–</b>pemilik</div>
+		<div><b id="stBangunan">–</b>bangunan</div>
+		<div><b id="stNilai">–</b>total nilai pasar</div>
+	</div>
+	<p id="stUpdate" style="margin-top:8px"></p>
+	<p id="stJam" style="margin-top:2px"></p>
+	<div id="pasarBox"><div id="pasarHead">💹 Harga Pasar Kota <span id="pasarLive" style="color:#ff9d8a;text-transform:none;letter-spacing:0">menyambung…</span></div><div id="pasarIsi"></div></div>
+</div>
+
+<div class="card" id="chipOnline">🟢 <b id="onlineN">1</b> online</div>
+<div class="card" id="members"><h2>Pemilik Properti</h2><div id="mlist"></div></div>
+
+<div class="card" id="info"><button class="x" id="infoX">✕</button><h3 id="infoTitle"></h3><table id="infoTable"></table>
+	<div id="infoAksi"></div>
+	<button id="btnMasuk">🚪 Lihat Pintu</button></div>
+
+<div class="card" id="hint">🖱️ drag: putar • scroll: zoom • klik: detail • klik 2x: masuk rumah</div>
+<div class="card" id="roombar"></div>
+<div class="card" id="chipMasak">🍳 Ini dapurnya — masak beneran di bot pake <b>.masak</b> (bebas pajak!)</div>
+<div class="card" id="aksiPanel"><div id="aksiJudul"></div><div id="aksiIsi"></div></div>
+<div class="card" id="err"></div>
+
+<div class="card" id="gamebar">
+	<span class="judul">🎮 KOTA <span class="a">DHIKS</span></span>
+	<button class="gbtn aktif" id="btnJalan">🚶 Mode Jalan</button>
+	<button class="gbtn" id="btnLihat">🛰️ Mode Lihat</button>
+	<button class="gbtn" id="btnReset" title="Balik ke jalan utama">⌂ Reset</button>
+	<button class="gbtn" id="btnKualitas" title="Bayangan + glow + kabut">✨ Kualitas: Tinggi</button>
+</div>
+<button class="card" id="prompt"></button>
+<div class="card" id="hudPemain"></div>
+<div class="card" id="aksiBar"><button class="gbtn" id="btnKerja" title="Tombol 8">💼 Kerja <small>8</small></button><button class="gbtn" id="btnMakan" title="Tombol 1">🍗 Makan <small>1</small></button><button class="gbtn" id="btnMandi" title="Tombol 2">🧼 Mandi <small>2</small></button><button class="gbtn" id="btnHiburan" title="Tombol 3">😄 Hiburan <small>3</small></button><button class="gbtn" id="btnSapa" title="Tombol 4">👋 Sapa <small>4</small></button><button class="gbtn" id="btnDekor" title="Tombol 5">🛋️ Dekor <small>5</small></button><button class="gbtn" id="btnTidur" title="Tombol 6">😴 Tidur <small>6</small></button><button class="gbtn" id="btnIstirahat" title="Tombol 7">🛋️ Istirahat <small>7</small></button><button class="gbtn" id="btnEvent" title="Event kota: proyek/festival/krisis">🎉 Event</button><button class="gbtn" id="btnCeo" title="Panel CEO perusahaan">🏢 CEO</button><button class="gbtn" id="btnBank" title="Deposito & obligasi">🏦 Bank</button><button class="gbtn" id="btnLowongan" title="Lowongan kerja">💼 Lowongan</button><button class="gbtn" id="btnPasarBarang" title="Pasar barang antar pemain">🏪 Pasar</button><button class="gbtn" id="btnChat" title="Chat antar pemain">💬 Chat</button></div>
+<div class="card" id="chatBox" style="display:none">
+<div style="font-weight:700;font-size:13px">💬 Chat Warga Kota <span style="color:var(--mut);font-weight:400;font-size:11px">• nama aja, nomor WA ga ditampilin • sopan ya</span></div>
+<div id="chatIsi"></div>
+<div id="chatBaris"><input id="chatInput" maxlength="140" placeholder="Ngobrol sama warga kota… (Enter kirim)"><button class="gbtn" id="chatKirim">Kirim</button></div>
+</div>
+<div class="card" id="toast"></div>
+<div id="joy"><div id="joyKnob"></div></div>
+<button id="btnLompat" title="Lompat">⬆</button>
+<button class="btnZoom" id="btnZoomIn" title="Zoom masuk (first-person)">＋</button>
+<button class="btnZoom" id="btnZoomOut" title="Zoom keluar">－</button>
+
+<div id="gate">
+	<div class="kotak">
+		<div class="blok"><i style="background:#5da33c"></i><i style="background:#8a6242"></i><i style="background:#5da33c"></i><i style="background:#8a6242"></i><i style="background:#5da33c"></i></div>
+		<h2>🎮 GAME KOTA DHIKS</h2>
+		<p id="gateMsg">Memeriksa akses…</p>
+		<button id="gateRetry">🔄 Coba Lagi</button>
+	</div>
+</div>
+
+<script>document.write('<script src="https://peralis.my.id/data.js?t='+Date.now()+'"><\/script>');</script> <!-- [2026-12-15] cache-buster: bridgeUrl basi = jembatan offline -->
+<script>document.write('<script src="https://peralis.my.id/kota-data.js?t='+Date.now()+'"><\/script>');</script> <!-- [TAHAP1] cache-buster data kota -->
+<script>
+// [2026-12-15] Anti tab basi: tab HP yang direstore dari kemarin bisa pegang gate
+// versi lama tanpa retry -> nyangkut "jembatan offline" selamanya. bfcache restore
+// = reload; berkala cek asset index live, kalau beda dan gate masih tampil = reload sekali.
+window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
+(function () {
+	var assetSaya = null;
+	var scripts = document.getElementsByTagName("script");
+	for (var i = 0; i < scripts.length; i++) {
+		var m = String(scripts[i].src || "").match(/assets\/index-[^"]+\.js/);
+		if (m) assetSaya = m[0];
+	}
+	function cekVersi() {
+		var gate = document.getElementById("gate");
+		if (!gate || gate.style.display === "none") return;
+		fetch("./index.html?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+			var m = t.match(/assets\/index-[^"]+\.js/);
+			if (!m || !assetSaya || m[0] === assetSaya) return;
+			try {
+				if (sessionStorage.getItem("kotaReloadAsset") === m[0]) return;
+				sessionStorage.setItem("kotaReloadAsset", m[0]);
+			} catch (e) {}
+			location.reload();
+		}).catch(function () {});
+	}
+	setInterval(cekVersi, 60000);
+	document.addEventListener("visibilitychange", function () { if (!document.hidden) cekVersi(); });
+})();
+</script>
+<script>
+// [LUNA 2026-12-13] Tunnel localhost.run free ROTASI domain tiap burst habis (~1 mnt).
+// bridgeUrl di data.js yang dimuat sekali pas halaman dibuka cepat basi -> "jembatan
+// offline" padahal tunnel hidup di domain baru. Ambil ulang data.js (cache-bypass)
+// berkala + sebelum cek akses; update SNAPSHOT.bridgeUrl dan base pemain yang sudah login.
+// [SESI-7HARI 2026-12-14] Token .web berlaku 7 hari di bot (exp di web-sessions.json).
+// Game nyimpen token di localStorage origin ini dan pakai ulang otomatis tiap buka —
+// ga minta link baru selama token valid. Tunnel rotasi / bridge sesaat offline BUKAN
+// vonis: bridgeUrl di-refresh dari data.js (cache-bypass) + /api/me di-retry backoff
+// terus sampai nyambung. Token cuma dibuang kalau bridge bilang 401 (kedaluwarsa/dicabut).
+var __refreshTerakhir = 0, __refreshJanji = null;
+window.__refreshBridgeUrl = function (paksa) {
+	var sekarang = Date.now();
+	if (!paksa && __refreshJanji && sekarang - __refreshTerakhir < 5000) return __refreshJanji;
+	__refreshTerakhir = sekarang;
+	__refreshJanji = fetch("https://peralis.my.id/data.js?t=" + sekarang, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+		var m = t.match(/"bridgeUrl"\s*:\s*"(https:\/\/[^"]+)"/);
+		if (!m) return null;
+		var url = m[1].replace(/\/+$/, "");
+		window.SNAPSHOT = window.SNAPSHOT || {};
+		if (window.SNAPSHOT.bridgeUrl !== url) {
+			window.SNAPSHOT.bridgeUrl = url;
+			if (window.__pemainGame) window.__pemainGame.base = url;
+		}
+		return url;
+	}).catch(function () { return null; });
+	return __refreshJanji;
+};
+setInterval(function () { window.__refreshBridgeUrl(); }, 15000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) window.__refreshBridgeUrl(true); });
+window.addEventListener("online", function () { window.__refreshBridgeUrl(true); });
+
+// ---- GERBANG AKSES GAME (perintah Dhika 2026-12-11): SEMUA member bot boleh main ----
+// Login pakai token .web yang sama seperti trading (localStorage bursaDhiksWebToken / #masuk=...),
+// divalidasi ke bridge /api/me. Bridge offline = menyambung ulang, ga ada bypass, token ga dibuang.
+window.__cekAksesGame = function () {
+	return new Promise(function (resolve) {
+		var msg = document.getElementById("gateMsg");
+		var retry = document.getElementById("gateRetry");
+		var token = null;
+		try { token = localStorage.getItem("bursaDhiksWebToken") || null; } catch (e) {}
+		var mHash = String(location.hash || "").match(/masuk=([a-f0-9]{32,})/);
+		if (mHash) {
+			token = mHash[1];
+			try {
+				localStorage.setItem("bursaDhiksWebToken", token);
+				localStorage.setItem("bursaDhiksWebTokenSejak", String(Date.now()));
+			} catch (e) {}
+			try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+		} else if (token) {
+			// token lama tanpa cap waktu: cap sekarang, jangan tendang member yang lagi jalan.
+			// Cap >7 hari = link .web memang sudah lewat masa berlakunya.
+			var sejak = 0;
+			try { sejak = Number(localStorage.getItem("bursaDhiksWebTokenSejak") || 0); } catch (e) {}
+			if (!sejak) { try { localStorage.setItem("bursaDhiksWebTokenSejak", String(Date.now())); } catch (e) {} }
+			else if (Date.now() - sejak > 7 * 86400000) {
+				try { localStorage.removeItem("bursaDhiksWebToken"); localStorage.removeItem("bursaDhiksWebTokenSejak"); } catch (e) {}
+				token = null;
+				msg.innerHTML = "🔐 Sesi login lu udah lewat 7 hari, masa berlaku link <b>.web</b> habis.<br><br>Chat bot di WA pake <b>.web</b> lagi, tap link Game dari DM — habis itu 7 hari ke depan tinggal buka game ini langsung, ga usah login ulang.";
+				retry.style.display = "none";
+				return resolve(false);
+			}
+		}
+		if (!token) {
+			msg.innerHTML = "🔐 Game ini buat member Bursa Dhiks dan wajib login dulu.<br><br>Chat bot di WA pake perintah <b>.web</b> — link loginnya dikirim ke DM, ada link Game-nya langsung. Tap link Game itu sekali, habis itu 7 hari ke depan tinggal buka game ini langsung.";
+			retry.style.display = "none";
+			return resolve(false);
+		}
+		var percobaan = 0, selesai = false, timer = null;
+		function jadwalkan(jeda) {
+			clearTimeout(timer);
+			timer = setTimeout(coba, jeda);
+		}
+		retry.textContent = "🔄 Sambung Sekarang";
+		retry.style.display = "inline-block";
+		retry.onclick = function () { percobaan = 0; jadwalkan(0); };
+		document.addEventListener("visibilitychange", function () { if (!document.hidden && !selesai) jadwalkan(0); });
+		window.addEventListener("online", function () { if (!selesai) jadwalkan(0); });
+		function coba() {
+			if (selesai) return;
+			percobaan++;
+			msg.innerHTML = percobaan === 1
+				? "Memeriksa akses ke bot…"
+				: "🔄 Menyambung ulang ke bot… (percobaan " + percobaan + ")<br><br>Login lu kesimpen 7 hari, ga usah minta link baru. Jembatannya lagi pindah/istirahat bentar, game nyambung sendiri begitu bot kebaca lagi.";
+			window.__refreshBridgeUrl(true).then(function () {
+				if (selesai) return;
+				var base = (window.SNAPSHOT && SNAPSHOT.bridgeUrl) ? String(SNAPSHOT.bridgeUrl).replace(/\/+$/, "") : null;
+				if (!base) return jadwalkan(Math.min(20000, 1500 * Math.pow(2, Math.min(percobaan, 4))));
+				var batal = ("AbortController" in window) ? new AbortController() : null;
+				var batas = batal ? setTimeout(function () { batal.abort(); }, 8000) : null;
+				fetch(base + "/api/me", { headers: { "X-Pinggy-No-Screen": "1", "Authorization": "Bearer " + token }, signal: batal ? batal.signal : undefined }).then(function (r) {
+					if (batas) clearTimeout(batas);
+					if (r.status === 401) {
+						selesai = true;
+						try { localStorage.removeItem("bursaDhiksWebToken"); localStorage.removeItem("bursaDhiksWebTokenSejak"); } catch (e) {}
+						msg.innerHTML = "🔐 Sesi web kedaluwarsa / link lama udah dicabut (login .web baru nyabut yang lama).<br><br>Chat bot di WA pake <b>.web</b>, tap link Game dari DM — habis itu berlaku 7 hari lagi.";
+						retry.style.display = "none";
+						return resolve(false);
+					}
+					return r.json().catch(function () { return {}; }).then(function (j) {
+						if (!j || !j.ok) return jadwalkan(Math.min(20000, 1500 * Math.pow(2, Math.min(percobaan, 4))));
+						selesai = true;
+						window.__pemainGame = { jid: j.jid, nama: j.nama || "", token: token, base: base, saldo: j.saldo, energi: j.energi, energiMaks: j.energiMaks, rumah: j.rumah, kebutuhan: j.kebutuhan || null, dekor: j.dekor || {}, kerja: j.kerja || null, members: j.members || [] };
+						document.getElementById("gate").style.display = "none";
+						resolve(true);
+					});
+				}).catch(function () {
+					if (batas) clearTimeout(batas);
+					jadwalkan(Math.min(20000, 1500 * Math.pow(2, Math.min(percobaan, 4))));
+				});
+			});
+		}
+		coba();
+	});
+};
+
+// ---- [PORTRAIT] bottom sheet: ukur tinggi panel -> joystick naik di atasnya;
+// gagang atas panel bisa ditap/digeser buat lipat-buka. Cuma portrait HP. ----
+(function () {
+	var panelIds = ["aksiPanel", "chatBox", "info"];
+	var mq = window.matchMedia("(orientation: portrait) and (max-width: 820px)");
+	function panelTerbuka() {
+		for (var i = 0; i < panelIds.length; i++) {
+			var el = document.getElementById(panelIds[i]);
+			if (el && el.style.display !== "none" && getComputedStyle(el).display !== "none") return el;
+		}
+		return null;
+	}
+	function ukur() {
+		var el = mq.matches ? panelTerbuka() : null;
+		document.body.classList.toggle("sheet-open", !!el);
+		document.documentElement.style.setProperty("--sheetH", el ? Math.round(el.getBoundingClientRect().height) + "px" : "0px");
+	}
+	panelIds.forEach(function (id) {
+		var el = document.getElementById(id);
+		if (!el) return;
+		var displayLalu = el.style.display;
+		new MutationObserver(function () {
+			// panel baru kebuka = tampil penuh; lipat cuma dari gagang, bukan observer
+			if (el.style.display !== "none" && displayLalu === "none") el.classList.remove("sheet-lipat");
+			displayLalu = el.style.display;
+			requestAnimationFrame(ukur);
+		}).observe(el, { attributes: true, attributeFilter: ["style"] });
+		var mulaiY = null, geserY = 0;
+		el.addEventListener("pointerdown", function (e) {
+			if (!mq.matches) return;
+			var r = el.getBoundingClientRect();
+			if (e.clientY - r.top > 34) return; // cuma zona gagang atas
+			mulaiY = e.clientY; geserY = 0;
+			el.setPointerCapture(e.pointerId);
+		});
+		el.addEventListener("pointermove", function (e) {
+			if (mulaiY === null) return;
+			geserY = e.clientY - mulaiY;
+			if (geserY > 0) el.style.transform = "translateY(" + geserY + "px)";
+		});
+		function lepas() {
+			if (mulaiY === null) return;
+			el.style.transform = "";
+			if (geserY > 70) el.classList.add("sheet-lipat");
+			else if (geserY < -30) el.classList.remove("sheet-lipat");
+			else if (Math.abs(geserY) < 8) el.classList.toggle("sheet-lipat");
+			mulaiY = null; geserY = 0;
+			requestAnimationFrame(ukur);
+		}
+		el.addEventListener("pointerup", lepas);
+		el.addEventListener("pointercancel", lepas);
+	});
+	window.addEventListener("resize", ukur);
+	if (mq.addEventListener) mq.addEventListener("change", ukur);
+	ukur();
+})();
+</script>
+</body>
+</html>
